@@ -5,7 +5,7 @@ const { gagal, hariIni, ambilId, isian } = require('../umum');
 const { wajibMasuk } = require('../auth');
 const { selisihHari, harga, untung } = require('../hitung');
 const { cariPembeli } = require('../pembeli');
-const { skemaPembagian, muatPanen, kunciPanen, pilihSendiri } = require('../stok');
+const { skemaPembagian, muatPanen, kunciPanen, pilihSendiri, perbaruiTahap } = require('../stok');
 const { picuAgen, picuDiBelakang, agenBerjalan } = require('../agen/pemicu');
 
 const rute = Router();
@@ -69,13 +69,6 @@ async function detailPanen(id, petaniId) {
   };
 }
 
-// Menyimpan tahap terbaru. Hasilnya true jika tahapnya berubah.
-async function perbaruiTahap(client, id) {
-  const { tertahan } = await muatPanen(client, id);
-  const { rowCount } = await client.query('UPDATE panen_tertahan SET tahap = $1 WHERE panen_id = $2 AND tahap <> $1', [tertahan.tahap, id]);
-  return rowCount === 1;
-}
-
 rute.get('/', async (req, res) => {
   const { rows } = await pool.query('SELECT * FROM panen WHERE petani_id = $1 ORDER BY id DESC', [req.pengguna.id]);
   res.json(rows);
@@ -100,14 +93,22 @@ rute.post('/', async (req, res) => {
 });
 
 rute.get('/:id', async (req, res) => {
-  res.json(await detailPanen(ambilId(req), req.pengguna.id));
+  const id = ambilId(req);
+  const detail = await detailPanen(id, req.pengguna.id);
+  // Sisa hari berkurang walaupun petani tidak mencatat, jadi tahap juga diperiksa saat halaman dibuka.
+  if (detail.status === 'tertahan' && await perbaruiTahap(pool, detail)) {
+    picuDiBelakang(id, 'tahap_berubah');
+    detail.agen_berjalan = true;
+  }
+  res.json(detail);
 });
 
 // Tanpa penawaran: agen yang menyusun rencana. Dengan penawaran: petani memilih pembeli sendiri.
 rute.post('/:id/rencana', async (req, res) => {
   const id = ambilId(req);
-  const { tujuan, penawaran } = z.object({
+  const { tujuan, harga_terendah, penawaran } = z.object({
     tujuan: isian.tujuan.optional(),
+    harga_terendah: isian.harga.optional(),
     penawaran: skemaPembagian.min(1).optional(),
   }).parse(req.body ?? {});
 
@@ -115,6 +116,7 @@ rute.post('/:id/rencana', async (req, res) => {
     await pilihSendiri(id, req.pengguna.id, penawaran);
   } else {
     await muatPanen(pool, id, req.pengguna.id); // 404 jika bukan miliknya
+    if (harga_terendah) await pool.query('UPDATE pengguna SET harga_terendah = $1 WHERE id = $2', [harga_terendah, req.pengguna.id]);
     if (tujuan !== undefined) await pool.query('UPDATE panen SET tujuan = $1 WHERE id = $2', [tujuan || null, id]);
     await picuAgen(id, 'permintaan_petani');
   }
@@ -146,7 +148,7 @@ rute.post('/:id/tertahan', async (req, res) => {
          harga_terendah = COALESCE($4, harga_terendah) WHERE id = $5`,
       [t.cara_tahan, t.biaya_per_hari, t.susut_persen_per_hari, t.harga_terendah ?? null, req.pengguna.id],
     );
-    await perbaruiTahap(client, id);
+    await perbaruiTahap(client, await muatPanen(client, id));
   });
   picuDiBelakang(id, 'panen_tertahan');
   res.json(await detailPanen(id, req.pengguna.id));
@@ -167,7 +169,7 @@ rute.post('/:id/catatan-harian', async (req, res) => {
        ON CONFLICT (panen_id, tanggal) DO UPDATE SET mati_kg = EXCLUDED.mati_kg`,
       [id, tanggal, mati_kg],
     );
-    return perbaruiTahap(client, id);
+    return perbaruiTahap(client, await muatPanen(client, id));
   });
   if (tahap_berubah) picuDiBelakang(id, 'tahap_berubah');
   res.json({ ...(await detailPanen(id, req.pengguna.id)), tahap_berubah });

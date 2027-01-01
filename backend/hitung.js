@@ -39,7 +39,8 @@ function kondisiTahan({ ongkos_kirim_per_kg, tahan, catatan }, hariIni) {
   const jumlahMati = (daftar) => daftar.reduce((total, c) => total + c.mati_kg, 0);
   const mati = jumlahMati(catatan);
   const tigaHari = catatan.filter((c) => selisihHari(c.tanggal, catatanTerakhir) < 3);
-  const lamaCatatan = Math.min(3, Math.max(1, selisihHari(mulai, catatanTerakhir)));
+  // Hari pertama ikut dihitung hanya jika sudah ada catatannya.
+  const lamaCatatan = Math.min(3, Math.max(1, selisihHari(mulai, catatanTerakhir) + (catatan[0]?.tanggal === mulai ? 1 : 0)));
   const rataMati = jumlahMati(tigaHari) / lamaCatatan;
 
   const susut = (tahan.berat_awal_kg * tahan.susut_persen_per_hari) / 100; // kg per hari

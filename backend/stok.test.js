@@ -4,7 +4,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { pool, transaksi } = require('./db');
 const { hariIni } = require('./umum');
-const { muatPanen, kunciPanen, buatRencana, putuskanRencana, pilihSendiri, ubahPenawaran } = require('./stok');
+const { muatPanen, kunciPanen, buatRencana, putuskanRencana, pilihSendiri, ubahPenawaran, perbaruiTahap } = require('./stok');
 const { buatFungsi } = require('./agen/fungsi');
 
 let petani, pembeliA, pembeliB;
@@ -25,6 +25,8 @@ after(async () => {
   await pool.query('DELETE FROM kebutuhan WHERE pembeli_id = ANY($1)', [pembeli]);
   await pool.query('DELETE FROM rencana WHERE panen_id IN (SELECT id FROM panen WHERE petani_id = $1)', [petani]);
   await pool.query('DELETE FROM riwayat_agen WHERE panen_id IN (SELECT id FROM panen WHERE petani_id = $1)', [petani]);
+  await pool.query('DELETE FROM catatan_harian WHERE panen_id IN (SELECT id FROM panen WHERE petani_id = $1)', [petani]);
+  await pool.query('DELETE FROM panen_tertahan WHERE panen_id IN (SELECT id FROM panen WHERE petani_id = $1)', [petani]);
   await pool.query('DELETE FROM panen WHERE petani_id = $1', [petani]);
   await pool.query('DELETE FROM pengguna WHERE id = ANY($1)', [[petani, ...pembeli]]);
   await pool.end();
@@ -118,6 +120,29 @@ test('dua pembeli terakhir menerima bersamaan: panen menjadi terjual', async () 
   await ubahPenawaran(rows[1].id, pembeliB, 'diterima', 'dibatalkan');
   const { status, sisa_kg } = await muatPanen(pool, panen);
   assert.deepEqual([status, sisa_kg], ['aktif', 150]);
+});
+
+test('pesanan batal sesudah ikan ditahan: nilai dan tahap dihitung dari semua ikan', async () => {
+  const panen = await buatPanen();
+  const rencana = await usulkan(panen, tawar(await buatKebutuhan(pembeliA), 300));
+  await putuskanRencana(rencana, petani, 'setujui');
+  const nomor = await nomorPenawaran(rencana);
+  await ubahPenawaran(nomor, pembeliA, 'terkirim', 'diterima');
+
+  // Sisanya 100 kg ditahan dan 30 kg mati, jadi sudah tahap 3.
+  await pool.query(
+    `INSERT INTO panen_tertahan (panen_id, tanggal_mulai, berat_awal_kg, cara_tahan, biaya_per_hari, harga_perkiraan, tahap)
+     VALUES ($1, $2, 100, 'Uji', 40000, 18000, 3)`,
+    [panen, hariIni()],
+  );
+  await pool.query('INSERT INTO catatan_harian (panen_id, tanggal, mati_kg) VALUES ($1, $2, 30)', [panen, hariIni()]);
+  const angka = ({ stok_bisa_dijual_kg, tertahan }) => [stok_bisa_dijual_kg, tertahan.bobot_kg, tertahan.nilai_hari_ini, tertahan.tahap];
+  assert.deepEqual(angka(await muatPanen(pool, panen)), [70, 70, 1_190_000, 3]);
+
+  await ubahPenawaran(nomor, pembeliA, 'diterima', 'dibatalkan');
+  const sesudah = await muatPanen(pool, panen);
+  assert.deepEqual(angka(sesudah), [370, 370, 6_290_000, 2]);
+  assert.equal(await perbaruiTahap(pool, sesudah), false, 'tahap sudah tersimpan, jadi agen tidak dipicu dua kali');
 });
 
 test('uji 11: harga di bawah harga terendah ditolak dan stok tidak berubah', async () => {

@@ -53,6 +53,12 @@ test('rata-rata kematian hanya memakai tiga hari terakhir', () => {
   assert.equal(k.rata_mati_kg, 2); // (2 + 0 + 4) / 3, hari tanpa catatan dianggap tidak ada yang mati
 });
 
+test('rata-rata kematian ikut menghitung hari pertama jika sudah ada catatannya', () => {
+  assert.equal(kondisi([['2027-01-15', 12], ['2027-01-16', 16]]).rata_mati_kg, 14); // (12 + 16) / 2
+  assert.equal(kondisi([['2027-01-15', 12], ['2027-01-16', 16], ['2027-01-17', 20]]).rata_mati_kg, 16);
+  assert.equal(kondisi([['2027-01-15', 90], ['2027-01-18', 6]]).rata_mati_kg, 2); // hari pertama sudah di luar tiga hari terakhir
+});
+
 test('sisa hari tidak berkurang satu karena pembulatan biner', () => {
   // (200 - 16 - 37) / (4 + 37/3) tepat 9, tetapi komputer menghitungnya sedikit di bawah 9.
   const k = kondisi([['2027-01-17', 12], ['2027-01-18', 12], ['2027-01-19', 13]]);

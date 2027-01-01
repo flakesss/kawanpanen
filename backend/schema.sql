@@ -93,7 +93,7 @@ CREATE TABLE penawaran (
 CREATE TABLE panen_tertahan (
   panen_id              INTEGER PRIMARY KEY REFERENCES panen (id),
   tanggal_mulai         DATE NOT NULL,
-  -- Sisa stok saat mulai ditahan, karena sebagian panen bisa sudah terjual.
+  -- Sisa stok saat mulai ditahan, karena sebagian panen bisa sudah terjual. Naik jika pesanan lama batal.
   berat_awal_kg         NUMERIC(10,2) NOT NULL CHECK (berat_awal_kg > 0),
   cara_tahan            TEXT NOT NULL,
   biaya_per_hari        INTEGER NOT NULL CHECK (biaya_per_hari >= 0),

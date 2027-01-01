@@ -161,15 +161,23 @@ function ubahPenawaran(id, pembeliId, dari, ke) {
     if (!penawaran) throw gagal(409, 'Penawaran ini sudah diproses');
     if (ke !== 'diterima') {
       await client.query('UPDATE panen SET sisa_kg = sisa_kg + $1 WHERE id = $2', [penawaran.jumlah_kg, asal.panen_id]);
+      // Ikan yang batal dibeli ikut ditahan. Tanpa ini nilai dan sisa harinya dihitung dari berat yang lama.
+      await client.query(
+        `UPDATE panen_tertahan t SET berat_awal_kg = p.sisa_kg FROM panen p
+         WHERE p.id = $1 AND t.panen_id = p.id AND t.berat_awal_kg < p.sisa_kg`,
+        [asal.panen_id],
+      );
     }
-    await perbaruiStatusPanen(client, asal.panen_id);
+    const panen = await muatPanen(client, asal.panen_id);
+    await perbaruiStatusPanen(client, panen);
+    // Penolakan dan pembatalan sudah memicu agen, jadi tahap yang ikut berubah cukup disimpan.
+    if (ke !== 'diterima' && panen.tertahan) await perbaruiTahap(client, panen);
     return { penawaran, ...asal };
   });
 }
 
 // 'terjual' jika stok habis, ada yang diterima, dan tidak ada lagi jawaban pembeli yang ditunggu.
-async function perbaruiStatusPanen(client, id) {
-  const { tertahan, stok_bisa_dijual_kg } = await muatPanen(client, id);
+async function perbaruiStatusPanen(client, { id, tertahan, stok_bisa_dijual_kg }) {
   const { rows: [{ ditunggu, diterima }] } = await client.query(
     `SELECT bool_or(w.status = 'terkirim') AS ditunggu, bool_or(w.status = 'diterima') AS diterima
      FROM penawaran w JOIN rencana r ON r.id = w.rencana_id WHERE r.panen_id = $1`,
@@ -179,6 +187,12 @@ async function perbaruiStatusPanen(client, id) {
   await client.query('UPDATE panen SET status = $1 WHERE id = $2', [terjual ? 'terjual' : tertahan ? 'tertahan' : 'aktif', id]);
 }
 
+// Menyimpan tahap panen tertahan. Hasilnya true jika tahapnya berubah.
+async function perbaruiTahap(db, { id, tertahan }) {
+  const { rowCount } = await db.query('UPDATE panen_tertahan SET tahap = $1 WHERE panen_id = $2 AND tahap <> $1', [tertahan.tahap, id]);
+  return rowCount === 1;
+}
+
 module.exports = {
-  skemaPembagian, muatPanen, kunciPanen, periksaPenawaran, buatRencana, putuskanRencana, pilihSendiri, ubahPenawaran,
+  skemaPembagian, muatPanen, kunciPanen, periksaPenawaran, buatRencana, putuskanRencana, pilihSendiri, ubahPenawaran, perbaruiTahap,
 };

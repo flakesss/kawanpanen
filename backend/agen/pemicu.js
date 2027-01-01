@@ -6,7 +6,7 @@ const { buatFungsi } = require('./fungsi');
 const { jalankanAgen } = require('./index');
 
 const BATAS_WAKTU = 30_000;
-const SESI_PER_JAM = 20;
+const SESI_PER_JAM = 100;
 const MAKS_PENYUSUNAN_ULANG = 2;
 
 // shortcut: antrean dan jatah disimpan di memori satu proses, pindahkan ke database jika server lebih dari satu.

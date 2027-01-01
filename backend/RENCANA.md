@@ -55,7 +55,8 @@ Rute hanya memeriksa masukan, memanggil fungsi, dan membalas. Logika yang dipaka
 | `stok.js` | `muatPanen` dan `kunciPanen`: panen beserta memori petani, kondisi tertahan, dan stok | Semua yang membaca panen |
 | `stok.js` | `periksaPenawaran`: harga terendah, harga maksimal, sisa kebutuhan, stok | `simpan_rencana`, setujui, ubah, pilih sendiri |
 | `stok.js` | `putuskanRencana`, `pilihSendiri`, `ubahPenawaran` | Setujui, ubah, tolak rencana; pilih sendiri; terima, tolak, batal penawaran |
-| `agen/pemicu.js` | `picuAgen` (ditunggu) dan `picuDiBelakang` (tidak ditunggu): batas 30 detik, 20 kali per jam, 2 penyusunan ulang | `rute/panen.js`, `rute/penawaran.js` |
+| `stok.js` | `perbaruiTahap`: menyimpan tahap panen tertahan, hasilnya `true` jika berubah | Membuka panen, tandai tertahan, catatan harian, tolak dan batal penawaran |
+| `agen/pemicu.js` | `picuAgen` (ditunggu) dan `picuDiBelakang` (tidak ditunggu): batas 30 detik, 100 kali per jam, 2 penyusunan ulang | `rute/panen.js`, `rute/penawaran.js` |
 
 Fitur dan tempatnya:
 
@@ -86,7 +87,7 @@ Angka dikirim sebagai angka JSON, bukan teks dari kolom formulir. Tanggal dituli
 | `GET /panen` | petani | - | Daftar panen miliknya |
 | `POST /panen` | petani | `berat_kg`, `ukuran`, `lokasi`, `lat`, `lng`, `tanggal_siap`. Tidak wajib: `biaya_bibit`, `biaya_pakan`, `biaya_listrik`, `biaya_vitamin`, `biaya_lain`, `target_untung_per_kg`, `ongkos_kirim_per_kg`, `tujuan`, `harga_terendah` | Detail panen |
 | `GET /panen/:id` | petani | - | Detail panen |
-| `POST /panen/:id/rencana` | petani | `tujuan` (tidak wajib) untuk meminta agen, atau `penawaran[]` untuk memilih sendiri | Detail panen |
+| `POST /panen/:id/rencana` | petani | `tujuan` dan `harga_terendah` (tidak wajib, menggantikan yang tersimpan) untuk meminta agen, atau `penawaran[]` untuk memilih sendiri | Detail panen |
 | `POST /rencana/:id/keputusan` | petani | `keputusan`: `setujui`, `ubah`, `tolak`; `penawaran[]` jika `ubah` | Detail panen |
 | `POST /panen/:id/tertahan` | petani | `tanggal_mulai`, `cara_tahan`, `biaya_per_hari`, `harga_perkiraan`. Tidak wajib: `susut_persen_per_hari` (1), `batas_hari` (14), `harga_terendah`. Kirim lagi untuk memperbaiki angkanya | Detail panen |
 | `POST /panen/:id/catatan-harian` | petani | `tanggal`, `mati_kg`. Tanggal yang sama menimpa catatan lama | Detail panen dan `tahap_berubah` |
@@ -107,7 +108,7 @@ Error selalu berbentuk `{ "pesan": "..." }`:
 | 403 | Peran tidak sesuai, misalnya pembeli membuka data petani |
 | 404 | Tidak ada atau bukan miliknya |
 | 409 | Stok kurang atau sudah diproses. Baca ulang datanya |
-| 429 | Agen sudah dipakai 20 kali dalam satu jam |
+| 429 | Agen sudah dipakai 100 kali dalam satu jam |
 | 503 | Agen gagal atau melewati 30 detik. Petani memilih sendiri dari `calon_pembeli` |
 
 ### Detail panen
@@ -166,7 +167,7 @@ Saat ikan ditahan, `tertahan` berisi:
 - `tahap`: 1 pertahankan harga, 2 turunkan bertahap, 3 selamatkan nilai.
 - `hari_ini` mengikuti catatan terakhir saat ikan ditahan, jadi pakai nilai ini untuk mengisi tanggal di formulir.
 - `preferensi` dipakai untuk mengisi otomatis formulir panen tertahan.
-- Selama `agen_berjalan` bernilai `true`, baca ulang `GET /panen/:id` tiap 3 detik.
+- Selama halaman terbuka, baca ulang `GET /panen/:id` tiap 10 sampai 15 detik, atau tiap 3 detik jika `agen_berjalan` bernilai `true`. Saat dibaca, backend juga memanggil agen jika tahap berganti karena hari berjalan.
 
 ## 4. Alur penting
 
@@ -181,7 +182,7 @@ Satu transaksi dengan satu client:
 
 ### Terima, tolak, batal
 - Ubah status hanya jika status lama cocok: `terkirim` untuk terima dan tolak, `diterima` untuk batal.
-- Tolak dan batal mengembalikan `sisa_kg` dalam transaksi yang sama.
+- Tolak dan batal mengembalikan `sisa_kg` dalam transaksi yang sama. Jika ikan sedang ditahan, `berat_awal_kg` ikut naik ke `sisa_kg` yang baru supaya nilai dan sisa harinya benar.
 - Panen menjadi `terjual` jika stok yang bisa dijual habis, ada penawaran `diterima`, dan tidak ada yang masih `terkirim`. Jika ada yang batal, status kembali ke `tertahan` atau `aktif`.
 
 ### Stok yang bisa dijual
