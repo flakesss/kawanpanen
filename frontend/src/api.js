@@ -87,12 +87,24 @@ export const daftarKebutuhan = (diam) => baca('/kebutuhan', diam);
 export const catatPanen = (isi) => catatBaru('/panen', isi, ['berat_kg', 'tanggal_siap', 'lokasi']);
 export const pasangKebutuhan = (isi) => catatBaru('/kebutuhan', isi, ['jumlah_kg', 'harga_maks_per_kg', 'tanggal_mulai']);
 
-export const pilihSendiri = (id, penawaran) => minta('POST', `/panen/${id}/rencana`, { penawaran });
-export const putuskan = (rencanaId, keputusan, penawaran) => minta('POST', `/rencana/${rencanaId}/keputusan`, { keputusan, penawaran });
+// Keputusan hanya boleh terjadi sekali. Saat sinyal kembali, keadaannya dibaca dulu sebelum tombolnya diulang.
+export const pilihSendiri = (panen, penawaran) =>
+  minta('POST', `/panen/${panen.id}/rencana`, { penawaran }, async () => {
+    const { rencana } = await ambilPanen(panen.id);
+    return rencana?.id !== panen.rencana?.id && rencana?.pemicu === 'pilihan_petani' ? rencana : null;
+  });
+export const putuskan = (panen, keputusan, penawaran) =>
+  minta('POST', `/rencana/${panen.rencana.id}/keputusan`, { keputusan, penawaran }, async () => {
+    const { rencana } = await ambilPanen(panen.id);
+    const hasil = keputusan === 'tolak' ? 'ditolak' : 'disetujui';
+    return rencana?.id === panen.rencana.id && rencana.status === hasil ? rencana : null;
+  });
+const tawaranBerstatus = (id, status) => async () =>
+  (await daftarKebutuhan()).flatMap((k) => k.penawaran).find((w) => w.id === id && w.status === status);
 export const tandaiTertahan = (id, isi) => minta('POST', `/panen/${id}/tertahan`, isi);
 export const catatMati = (id, isi) => minta('POST', `/panen/${id}/catatan-harian`, isi);
-export const jawabTawaran = (id, jawaban) => minta('POST', `/penawaran/${id}/jawab`, { jawaban });
-export const batalkanPesanan = (id) => minta('POST', `/penawaran/${id}/batal`);
+export const jawabTawaran = (id, jawaban) => minta('POST', `/penawaran/${id}/jawab`, { jawaban }, tawaranBerstatus(id, jawaban === 'terima' ? 'diterima' : 'ditolak'));
+export const batalkanPesanan = (id) => minta('POST', `/penawaran/${id}/batal`, undefined, tawaranBerstatus(id, 'dibatalkan'));
 
 // Meminta agen menyusun rencana. Dijalankan dari tombol dan tetap berjalan walaupun petani pindah halaman.
 const pencarian = new Map(); // id panen -> { janji, sesiLama }

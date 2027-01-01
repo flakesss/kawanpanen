@@ -18,8 +18,9 @@ Uji di HP: sambungkan HP ke Wi-Fi yang sama, lalu buka alamat `Network` yang dic
 ## Deploy ke Vercel
 
 1. Root Directory: `frontend`. Framework: Vite.
-2. Environment variable `VITE_API_URL`: alamat HTTPS backend, tanpa garis miring di akhir. Setelah diubah, deploy ulang.
-3. Isi `FRONTEND_URL` di backend dengan alamat Vercel.
+2. Environment variable `VITE_API_URL`: alamat HTTPS backend, tanpa garis miring di akhir. Build di Vercel sengaja gagal jika ini kosong. Setelah diubah, deploy ulang.
+3. Header keamanan (CSP dan lainnya) sudah diatur di `vercel.json`. Jika menambah layanan luar, izinkan alamatnya di sana.
+4. Isi `FRONTEND_URL` di backend dengan alamat Vercel.
 
 ## Susunan file
 

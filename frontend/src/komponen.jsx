@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { tanggalPendek, tanggalTahun } from './format.js';
 import { bulatKg } from './hitung.js';
@@ -64,12 +64,17 @@ export const Peringatan = ({ children }) => (
 
 // Halaman selama data dimuat atau gagal dimuat.
 export function Memuat({ galat, muat, judul }) {
+  const [lama, ubahLama] = useState(false);
+  useEffect(() => {
+    const pengingat = setTimeout(() => ubahLama(true), 6000);
+    return () => clearTimeout(pengingat);
+  }, []);
   return (
     <main className="layar">
       {judul && <Kepala judul={judul} />}
       <div className="tengah isi-tengah" role="status">
         <img src={nilaBiru} alt="" width="160" />
-        <p className="redup">{galat ? galat.message : 'Sebentar, sedang memuat'}</p>
+        <p className="redup">{galat ? galat.message : lama ? 'Sinyal lambat, masih mencoba' : 'Sebentar, sedang memuat'}</p>
       </div>
       {galat && <div className="kaki"><button className="tombol" onClick={() => muat()}>Coba lagi</button></div>}
     </main>

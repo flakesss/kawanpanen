@@ -96,9 +96,11 @@ function pahami({ harga_terendah, batas_tanggal, prioritas }) {
 
 const DaftarPembeli = ({ penawaran }) => penawaran.map((w) => (
   <div key={w.id} className="butir">
-    <img className="gambar" src={gambarPembeli[w.jenis_pembeli]} alt="" />
-    <div><strong>{w.nama}</strong><small>{rupiahKg(w.harga_per_kg)}</small></div>
-    <b className="kanan">{kg(w.jumlah_kg)}</b>
+    <dt>
+      <img className="gambar" src={gambarPembeli[w.jenis_pembeli]} alt="" />
+      <div><strong>{w.nama}</strong><small>{rupiahKg(w.harga_per_kg)}</small></div>
+    </dt>
+    <dd className="kanan">{kg(w.jumlah_kg)}</dd>
   </div>
 ));
 
@@ -111,7 +113,7 @@ function Siap({ p, muat }) {
   const pengganti = ['pesanan_batal', 'penawaran_ditolak'].includes(r.pemicu);
   const { nama, nilai } = nilaiRencana(p, r.penawaran);
   const putus = (keputusan, ke) => jalankan(async () => {
-    await putuskan(r.id, keputusan);
+    await putuskan(p, keputusan);
     pindah(`/petani/panen/${p.id}/${ke}`, { replace: true });
   }, () => { ubahTanya(false); muat(); });
 
@@ -193,7 +195,7 @@ function IsiPengganti({ p, r, nama, nilai }) {
         <DaftarPembeli penawaran={r.penawaran} />
         <Baris nama={nama} utama rugi={nilai < 0}>{untungRugi(nilai)}</Baris>
       </dl>
-      <p className="catatan">{r.alasan}</p>
+      <p className="catatan ringkas">{r.alasan}</p>
     </>
   );
 }

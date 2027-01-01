@@ -23,7 +23,7 @@ export function PilihPembeli() {
   const penuh = total >= p.stok_bisa_dijual_kg;
   const tekan = (k) => ubahDipilih((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]));
   const kirim = () => jalankan(async () => {
-    await pilihSendiri(id, bagian);
+    await pilihSendiri(p, bagian);
     pindah(`/petani/panen/${id}/terkirim`, { replace: true });
   }, () => { ubahDipilih([]); muat(); });
 
@@ -110,7 +110,7 @@ function FormUbah({ p, muat }) {
   const sisaCalon = p.calon_pembeli.filter((c) => !daftar.some((b) => b.kebutuhan_id === c.kebutuhan_id));
 
   const kirim = () => jalankan(async () => {
-    await putuskan(p.rencana.id, 'ubah', baris.map(({ kebutuhan_id, jumlah_kg, harga_per_kg }) => ({ kebutuhan_id, jumlah_kg, harga_per_kg })));
+    await putuskan(p, 'ubah', baris.map(({ kebutuhan_id, jumlah_kg, harga_per_kg }) => ({ kebutuhan_id, jumlah_kg, harga_per_kg })));
     pindah(`/petani/panen/${p.id}/terkirim`, { replace: true });
   }, () => muat());
 
