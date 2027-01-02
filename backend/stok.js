@@ -82,11 +82,11 @@ async function buatRencana(client, panen, rencana, draf) {
 
   await client.query(`UPDATE rencana SET status = 'diganti' WHERE panen_id = $1 AND status = 'menunggu'`, [panen.id]);
   const { rows: [baru] } = await client.query(
-    `INSERT INTO rencana (panen_id, pemicu, rencana_awal_id, penyusunan_ke, tafsir_tujuan, skenario, alasan, peringatan, status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+    `INSERT INTO rencana (panen_id, pemicu, rencana_awal_id, penyusunan_ke, tafsir_tujuan, skenario, alasan, peringatan, status, penawaran_pemicu_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
     [panen.id, rencana.pemicu, rencana.rencana_awal_id ?? null, rencana.penyusunan_ke ?? 0,
       JSON.stringify(rencana.tafsir_tujuan ?? {}), JSON.stringify(rencana.skenario ?? []),
-      rencana.alasan, peringatan, rencana.status ?? 'menunggu'],
+      rencana.alasan, peringatan, rencana.status ?? 'menunggu', rencana.penawaran_pemicu_id ?? null],
   );
   await tulisPenawaran(client, baru.id, draf, panen.tanggal_kirim, 'draf');
   return baru;

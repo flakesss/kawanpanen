@@ -90,6 +90,9 @@ CREATE TABLE penawaran (
   CONSTRAINT satu_penawaran_per_kebutuhan UNIQUE (rencana_id, kebutuhan_id)
 );
 
+-- Penawaran yang batal atau ditolak sehingga rencana ini dibuat. Ditambahkan di sini karena kedua tabel saling merujuk.
+ALTER TABLE rencana ADD COLUMN penawaran_pemicu_id INTEGER REFERENCES penawaran (id) ON DELETE SET NULL;
+
 CREATE TABLE panen_tertahan (
   panen_id              INTEGER PRIMARY KEY REFERENCES panen (id),
   tanggal_mulai         DATE NOT NULL,

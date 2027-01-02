@@ -165,6 +165,18 @@ test('agen yang menyimpan dua kali sekaligus hanya menghasilkan satu rencana', a
   assert.deepEqual(hasil.map((h) => 'gagal' in h), [false, true]);
 });
 
+test('rencana pengganti menyebut penawaran yang memicunya', async () => {
+  const panenId = await buatPanen();
+  const lama = await usulkan(panenId, tawar(await buatKebutuhan(pembeliA), 100));
+  const penawaranPemicuId = await nomorPenawaran(lama);
+  const { fungsi } = buatFungsi({ panenId, pemicu: 'pesanan_batal', penawaranPemicuId, penyusunanKe: 0, sinyal: new AbortController().signal });
+  const { rencana_id } = await fungsi.simpan_rencana({
+    tafsir_tujuan: { batas_tanggal: null, harga_terendah: null, prioritas: null }, pembagian: [], alasan: 'Uji',
+  });
+  const { rows } = await pool.query('SELECT id, penawaran_pemicu_id FROM rencana WHERE panen_id = $1 ORDER BY id', [panenId]);
+  assert.deepEqual(rows, [{ id: lama, penawaran_pemicu_id: null }, { id: rencana_id, penawaran_pemicu_id: penawaranPemicuId }]);
+});
+
 test('koneksi yang putus di tengah transaksi tidak mematikan server', async () => {
   await assert.rejects(transaksi((client) => client.query('SELECT pg_terminate_backend(pg_backend_pid())')));
   assert.equal((await pool.query('SELECT 1 AS ok')).rows[0].ok, 1);

@@ -126,7 +126,7 @@ Semua kolom tabel `panen`, ditambah:
       "jumlah_kg": 300, "harga_per_kg": 22000, "untung": 1050000, "jarak_km": 8.4 }
   ],
   "rencana": {
-    "id": 1, "pemicu": "permintaan_petani", "penyusunan_ke": 0, "status": "menunggu",
+    "id": 1, "pemicu": "permintaan_petani", "penawaran_pemicu_id": null, "penyusunan_ke": 0, "status": "menunggu",
     "tafsir_tujuan": { "batas_tanggal": "2027-01-17", "harga_terendah": 15000, "prioritas": "jumlah_besar" },
     "skenario": [
       { "jumlah_kg": 100, "lama_hari": 3, "harga_per_kg": 18000, "bobot_kg": 97, "biaya_menahan": 120000,
@@ -162,6 +162,7 @@ Saat ikan ditahan, `tertahan` berisi:
 ```
 
 - `rencana` adalah rencana terakhir, atau `null`. Tombol Setuju, Ubah, dan Tolak hanya untuk `status` `menunggu`.
+- `rencana.penawaran_pemicu_id` adalah `id` penawaran yang batal atau ditolak sehingga rencana ini dibuat, dan ada di daftar `penawaran`. Nilainya `null` untuk pemicu lain.
 - `penawaran` berisi semua yang sudah terkirim ke pembeli dari semua rencana.
 - `nilai_hari_ini`, `hasil_laku`, dan `hasil_tidak_laku` adalah hasil bersih: dijual hari ini, ditahan sampai `sisa_hari` habis lalu laku, atau ditahan dan tidak laku.
 - `tahap`: 1 pertahankan harga, 2 turunkan bertahap, 3 selamatkan nilai.

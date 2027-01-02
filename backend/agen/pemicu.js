@@ -16,9 +16,9 @@ const pemakaian = new Map(); // id petani -> waktu mulai sesi dalam satu jam ter
 const agenBerjalan = (panenId) => antrean.has(panenId);
 
 // Menjalankan agen untuk satu panen. Sesi untuk panen yang sama bergantian agar rencana lama tidak menimpa yang baru.
-function picuAgen(panenId, pemicu, rencanaAwalId = null) {
+function picuAgen(panenId, pemicu, rencanaAwalId = null, penawaranPemicuId = null) {
   const sebelumnya = antrean.get(panenId) ?? Promise.resolve();
-  const sesi = sebelumnya.catch(() => {}).then(() => jalankanSesi(panenId, pemicu, rencanaAwalId));
+  const sesi = sebelumnya.catch(() => {}).then(() => jalankanSesi(panenId, pemicu, rencanaAwalId, penawaranPemicuId));
   antrean.set(panenId, sesi);
   const selesai = () => { if (antrean.get(panenId) === sesi) antrean.delete(panenId); };
   sesi.then(selesai, selesai);
@@ -26,11 +26,11 @@ function picuAgen(panenId, pemicu, rencanaAwalId = null) {
 }
 
 // Untuk pemicu yang tidak ditunggu pengguna, misalnya pembeli membatalkan pesanan.
-function picuDiBelakang(panenId, pemicu, rencanaAwalId) {
-  picuAgen(panenId, pemicu, rencanaAwalId).catch((err) => console.error(`Agen tidak menghasilkan rencana (panen ${panenId}, ${pemicu}):`, err.message));
+function picuDiBelakang(panenId, pemicu, rencanaAwalId, penawaranPemicuId) {
+  picuAgen(panenId, pemicu, rencanaAwalId, penawaranPemicuId).catch((err) => console.error(`Agen tidak menghasilkan rencana (panen ${panenId}, ${pemicu}):`, err.message));
 }
 
-async function jalankanSesi(panenId, pemicu, rencanaAwalId) {
+async function jalankanSesi(panenId, pemicu, rencanaAwalId, penawaranPemicuId) {
   const { rows: [{ sudah }] } = await pool.query('SELECT count(*)::int AS sudah FROM rencana WHERE rencana_awal_id = $1', [rencanaAwalId]);
   if (sudah >= MAKS_PENYUSUNAN_ULANG) return; // selanjutnya petani memilih sendiri dari calon pembeli
 
@@ -40,7 +40,7 @@ async function jalankanSesi(panenId, pemicu, rencanaAwalId) {
 
   const pembatal = new AbortController();
   const { fungsi, sudahMenyimpan } = buatFungsi({
-    panenId, pemicu, rencanaAwalId, penyusunanKe: rencanaAwalId ? sudah + 1 : 0, sinyal: pembatal.signal,
+    panenId, pemicu, rencanaAwalId, penawaranPemicuId, penyusunanKe: rencanaAwalId ? sudah + 1 : 0, sinyal: pembatal.signal,
   });
   let pengukur;
   const waktuHabis = new Promise((_, tolak) => {

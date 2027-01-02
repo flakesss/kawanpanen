@@ -55,7 +55,7 @@ function hitungSkenario(panen, daftar, tujuan) {
 }
 
 // Empat fungsi yang sudah terikat ke satu panen, sehingga agen tidak bisa membuka data petani lain.
-function buatFungsi({ panenId, pemicu, rencanaAwalId, penyusunanKe, sinyal }) {
+function buatFungsi({ panenId, pemicu, rencanaAwalId, penawaranPemicuId, penyusunanKe, sinyal }) {
   const sesi = randomUUID();
   let langkah = 0;
   let rencanaId = null;
@@ -89,6 +89,7 @@ function buatFungsi({ panenId, pemicu, rencanaAwalId, penyusunanKe, sinyal }) {
         const rencana = await buatRencana(client, panen, {
           pemicu,
           rencana_awal_id: rencanaAwalId,
+          penawaran_pemicu_id: penawaranPemicuId,
           penyusunan_ke: penyusunanKe,
           tafsir_tujuan,
           skenario: hitungSkenario(panen, skenario, tafsir_tujuan),
