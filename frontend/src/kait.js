@@ -7,16 +7,20 @@ export function useMuat(ambil, kunci, jeda = 0) {
   const [data, ubahData] = useState(null);
   const [galat, ubahGalat] = useState(null);
   const nomor = useRef(0);
+  const berjalan = useRef(0);
   const ambilRef = useRef(ambil);
   ambilRef.current = ambil;
 
   const muat = useCallback(async (diam = false) => {
     const ini = ++nomor.current;
+    berjalan.current++;
     try {
       const hasil = await ambilRef.current(diam);
       if (ini === nomor.current) { ubahData(hasil); ubahGalat(null); }
     } catch (err) {
       if (ini === nomor.current && !diam) ubahGalat(err);
+    } finally {
+      berjalan.current--;
     }
   }, []);
 
@@ -33,7 +37,8 @@ export function useMuat(ambil, kunci, jeda = 0) {
   useEffect(() => {
     if (!ms) return undefined;
     const ulang = () => { if (!document.hidden) muat(true); };
-    const pengulang = setInterval(ulang, ms);
+    // Saat sinyal lambat, tunggu jawaban sebelumnya. Permintaan baru akan membatalkannya dan halaman tidak pernah diperbarui.
+    const pengulang = setInterval(() => { if (!berjalan.current) ulang(); }, ms);
     document.addEventListener('visibilitychange', ulang);
     return () => { clearInterval(pengulang); document.removeEventListener('visibilitychange', ulang); };
   }, [ms, muat]);

@@ -5,7 +5,7 @@ import { angka, bacaAngka, hariIni, rupiah, rupiahKg } from '../format.js';
 import { bibit, listrik, nilaBiru, pakan, vitamin } from '../gambar.js';
 import { ONGKOS_KIRIM, TARGET_UNTUNG } from '../hitung.js';
 import { useAksi } from '../kait.js';
-import { Ikon, IsianPilih, IsianTanggal, IsianTeks, Kepala, titikRibuan } from '../komponen.jsx';
+import { adaSebelumnya, Ikon, IsianPilih, IsianTanggal, IsianTeks, Kepala, titikRibuan } from '../komponen.jsx';
 import { KOTA, titik } from '../kota.js';
 import { simpanPilihan } from './Petani.jsx';
 
@@ -53,7 +53,7 @@ export default function Catat() {
     ubahSalah(temuan);
     if (!Object.values(temuan).some(Boolean)) ubahCari({ langkah: langkah + 1 });
   };
-  const mundur = () => (langkah > 1 && diminta > 1 ? pindah(-1) : pindah('/petani'));
+  const mundur = () => (langkah > 1 && diminta > 1 && adaSebelumnya() ? pindah(-1) : pindah('/petani'));
 
   const kirim = () => jalankan(async () => {
     const panen = await catatPanen({

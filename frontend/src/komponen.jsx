@@ -26,10 +26,11 @@ export function Ikon({ nama, ukuran = 24 }) {
   );
 }
 
-// ke kosong berarti kembali ke halaman sebelumnya.
+// ke kosong berarti kembali ke halaman sebelumnya, atau ke beranda jika halaman ini dibuka langsung dari tautan.
+export const adaSebelumnya = () => (window.history.state?.idx ?? 0) > 0;
 export function Kepala({ judul, ke, kembali }) {
   const pindah = useNavigate();
-  const mundur = kembali ?? (() => (ke ? pindah(ke) : pindah(-1)));
+  const mundur = kembali ?? (() => (ke ? pindah(ke) : adaSebelumnya() ? pindah(-1) : pindah('/')));
   return (
     <header className="kepala">
       <button type="button" className="bulat" onClick={mundur} aria-label="Kembali"><Ikon nama="kembali" /></button>

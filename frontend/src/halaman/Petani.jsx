@@ -11,14 +11,20 @@ const KUNCI = 'kawanpanen_panen';
 export const simpanPilihan = (id) => sessionStorage.setItem(KUNCI, id);
 
 // Panen yang sedang dibuka di Beranda dan Penjualan: pilihan petani, atau yang terbaru dan belum terjual.
+// Yang tampil pertama langsung disimpan, supaya tidak berganti sendiri saat ada panen baru atau panennya terjual.
 function usePanenDipilih() {
-  const [pilihan, ubahPilihan] = useState(() => Number(sessionStorage.getItem(KUNCI)));
+  const [kunci, ubahKunci] = useState(0);
   const { data, galat, muat } = useMuat(async (diam) => {
     const daftar = await daftarPanen(diam);
-    const dipilih = daftar.find((p) => p.id === pilihan) ?? daftar.find((p) => p.status !== 'terjual') ?? daftar[0];
+    const pilihan = Number(sessionStorage.getItem(KUNCI));
+    let dipilih = daftar.find((p) => p.id === pilihan);
+    if (!dipilih && daftar.length) {
+      dipilih = daftar.find((p) => p.status !== 'terjual') ?? daftar[0];
+      simpanPilihan(dipilih.id);
+    }
     return { daftar, panen: dipilih ? await ambilPanen(dipilih.id, diam) : null };
-  }, pilihan, (d) => (d?.panen?.agen_berjalan ? 3000 : 10_000));
-  return { data, galat, muat, pilih: (id) => { simpanPilihan(id); ubahPilihan(id); } };
+  }, kunci, (d) => (d?.panen?.agen_berjalan ? 3000 : 10_000));
+  return { data, galat, muat, pilih: (id) => { simpanPilihan(id); ubahKunci(id); } };
 }
 
 function PilihanPanen({ daftar, panen, pilih }) {
@@ -99,7 +105,7 @@ export function Beranda() {
         <p className="berat">{kg(p.berat_kg)}</p>
         <div className="berdua">
           {p.tertahan && p.status !== 'terjual'
-            ? <div><small>Jual dalam</small><strong>{p.tertahan.sisa_hari} hari</strong></div>
+            ? <div><small>{p.tertahan.sisa_hari > 0 ? 'Jual dalam' : 'Jual sekarang'}</small><strong>{p.tertahan.sisa_hari > 0 ? `${p.tertahan.sisa_hari} hari` : 'Hari ini'}</strong></div>
             : <div><small>Siap panen</small><strong>{siapPanen(p)}</strong></div>}
           <div><small>Harga aman</small><strong>{rupiahKg(p.hitungan.minimum)}</strong></div>
         </div>

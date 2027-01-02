@@ -181,15 +181,16 @@ function IsiRencana({ p, r, nama, nilai }) {
 
 function IsiPengganti({ p, r, nama, nilai }) {
   const batal = r.pemicu === 'pesanan_batal';
-  const lama = p.penawaran.findLast((w) => w.status === (batal ? 'dibatalkan' : 'ditolak'));
+  // API tidak menyebut penawaran mana yang memicu rencana ini. Nama hanya ditulis jika kemungkinannya tinggal satu.
+  const kemungkinan = p.penawaran.filter((w) => (batal ? w.status === 'dibatalkan' : w.status === 'ditolak' && w.rencana_id >= r.rencana_awal_id));
+  const lama = kemungkinan.length === 1 && kemungkinan[0];
   const n = r.penawaran.length;
   return (
     <>
-      {lama && (
-        <Peringatan>
-          <strong>{lama.nama} {batal ? 'membatalkan pesanan' : 'menolak tawaran'}.</strong> {kg(lama.jumlah_kg)} ikan bisa dijual lagi.
-        </Peringatan>
-      )}
+      <Peringatan>
+        <strong>{lama ? lama.nama : 'Ada pembeli yang'} {batal ? 'membatalkan pesanan' : 'menolak tawaran'}.</strong>{' '}
+        {lama ? `${kg(lama.jumlah_kg)} ikan` : 'Ikannya'} bisa dijual lagi.
+      </Peringatan>
       <h1>Kami sudah menemukan {n === 1 ? 'pembeli lain' : `${bilangan(n)} pembeli lain`}</h1>
       <dl className="kartu daftar">
         <DaftarPembeli penawaran={r.penawaran} />
@@ -227,6 +228,7 @@ function IsiTertahan({ p, r, nama, nilai }) {
       {baru < p.hitungan.impas
         ? <Peringatan>Di bawah modal {rupiah(p.hitungan.impas)}{nilai > t.hasil_laku ? ', tapi hasilnya lebih besar daripada menunggu.' : '.'}</Peringatan>
         : r.peringatan.map((s) => <Peringatan key={s}>{s}</Peringatan>)}
+      <p className="catatan ringkas">{r.alasan}</p>
       <Pahami r={r} />
     </>
   );
@@ -344,6 +346,7 @@ function ceritakan({ fungsi, masukan, hasil }, p) {
     return `Ada ${hasil.pembeli.length} pembeli yang cocok dengan tanggal: ${hasil.pembeli.map((c) => `${c.nama} ${rupiah(c.harga_per_kg)}`).join(', ')}.`;
   }
   if (fungsi === 'hitung_opsi_tahan') return `${hasil.skenario.map((s) => `${namaSkenario(s)} ${untungRugi(s.hasil)}`).join(', ')}.`;
+  if (fungsi !== 'simpan_rencana') return ''; // langkah baru dari agen yang belum dikenal halaman ini
   const dijual = jumlahKg(masukan.pembagian);
   const stok = p.rencana?.id === hasil.rencana_id && p.rencana.status === 'menunggu' ? p.stok_bisa_dijual_kg - dijual : 0;
   return `${dijual ? `${kg(dijual)} dijual${stok > 0 ? `, sisa ${kg(stok)} masih dicarikan` : ''}. ` : ''}${masukan.alasan}`;
@@ -368,7 +371,7 @@ export function CaraMemilih() {
         ? (
           <ol className="kartu urutan">
             {langkah.map((l, i) => (
-              <li key={l.langkah}><span className="nomor">{i + 1}</span><div><strong>{JUDUL[l.fungsi]}</strong><p>{ceritakan(l, panen)}</p></div></li>
+              <li key={l.langkah}><span className="nomor">{i + 1}</span><div><strong>{JUDUL[l.fungsi] ?? l.fungsi.replaceAll('_', ' ')}</strong><p>{ceritakan(l, panen)}</p></div></li>
             ))}
           </ol>
         )
