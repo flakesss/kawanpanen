@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { ambilPanen, cariPembeli, putuskan, riwayatAgen, sedangMencari } from '../api.js';
-import { kg, rupiah, rupiahKg, selisihHari, tanggal, untungRugi } from '../format.js';
+import { angka, bacaAngka, kg, rupiah, rupiahKg, selisihHari, tanggal, untungRugi } from '../format.js';
 import { gambarPembeli, kolam, toko, truk } from '../gambar.js';
 import { hargaTerendah, jumlahKg, nilaiRencana, rencanaBasi } from '../hitung.js';
 import { useAksi, useMuat } from '../kait.js';
-import { Baris, Ikon, Kepala, Lembar, Memuat, Peringatan, Yakin } from '../komponen.jsx';
+import { Baris, Ikon, IsianTeks, Kepala, Lembar, Memuat, Peringatan, Yakin } from '../komponen.jsx';
 import { Menu, namaPembeli } from './Petani.jsx';
 
 const BILANGAN = ['', 'satu', 'dua', 'tiga', 'empat', 'lima'];
@@ -28,7 +28,7 @@ export function Rencana() {
     return () => { terpasang = false; };
   }, [kerja, muat, setData]);
 
-  const cari = (tujuan) => { ubahGagal(null); ubahKerja(cariPembeli(id, tujuan)); };
+  const cari = (isi) => { ubahGagal(null); ubahKerja(cariPembeli(id, isi)); };
 
   if (kerja || p?.agen_berjalan) return <Menunggu id={id} kerja={kerja} />;
   if (!p) return <Memuat galat={galat} muat={muat} judul="Rencana jual" />;
@@ -237,6 +237,14 @@ function TanpaPembeli({ p, cari }) {
   const [ubah, setUbah] = useState(false);
   const [pesan, ubahPesan] = useState(p.tujuan ?? '');
   const terendah = hargaTerendah(p);
+  const [harga, ubahHarga] = useState(terendah ? angka(terendah) : '');
+  const [salah, ubahSalah] = useState(null);
+  const simpan = () => {
+    const baru = bacaAngka(harga);
+    if (!baru) return ubahSalah('Isi harga paling rendah');
+    if (terendah && baru >= terendah) return ubahSalah(`Harus di bawah ${rupiah(terendah)}`);
+    return cari({ harga_terendah: baru, ...(p.tujuan && { tujuan: pesan.trim() }) });
+  };
   return (
     <main className="layar">
       <Kepala judul="Rencana jual" ke="/petani" />
@@ -255,13 +263,16 @@ function TanpaPembeli({ p, cari }) {
       </div>
       {ubah && (
         <Lembar judul="Turunkan harga" tutup={() => setUbah(false)}>
-          <label>
-            <p className="redup" style={{ marginBottom: 10 }}>
-              Tulis harga yang baru di pesan Anda.{terendah > 0 && ` Batas sekarang ${rupiahKg(terendah)}.`}
-            </p>
-            <textarea className="area" maxLength="500" value={pesan} onChange={(e) => ubahPesan(e.target.value)} placeholder="Contoh: Paling rendah Rp14.000/kg." />
-          </label>
-          <button className="tombol" onClick={() => cari(pesan.trim())}>Simpan dan cari lagi</button>
+          <IsianTeks nama="Harga paling rendah" awal="Rp" akhir="per kg" uang nilai={harga} salah={salah}
+            ubah={(nilai) => { ubahHarga(nilai); ubahSalah(null); }} />
+          {/* Pesan lama bisa menyebut harga yang lebih tinggi, jadi ikut ditampilkan supaya bisa disesuaikan. */}
+          {p.tujuan && (
+            <label className="isian">
+              <span>Pesan Anda, ubah jika menyebut harga</span>
+              <textarea className="area" maxLength="500" value={pesan} onChange={(e) => ubahPesan(e.target.value)} />
+            </label>
+          )}
+          <button className="tombol" onClick={simpan}>Simpan dan cari lagi</button>
         </Lembar>
       )}
     </main>

@@ -109,7 +109,8 @@ export const batalkanPesanan = (id) => minta('POST', `/penawaran/${id}/batal`, u
 // Meminta agen menyusun rencana. Dijalankan dari tombol dan tetap berjalan walaupun petani pindah halaman.
 const pencarian = new Map(); // id panen -> { janji, sesiLama }
 export const sedangMencari = (id) => pencarian.get(Number(id)) ?? null;
-export function cariPembeli(id, tujuan) {
+// isi boleh memuat tujuan dan harga_terendah yang baru.
+export function cariPembeli(id, isi = {}) {
   id = Number(id);
   if (pencarian.has(id)) return pencarian.get(id);
   const kerja = { sesiLama: null };
@@ -117,7 +118,7 @@ export function cariPembeli(id, tujuan) {
     const riwayat = await riwayatAgen(id);
     kerja.sesiLama = riwayat.at(-1)?.sesi ?? '';
     const rencanaLama = (await ambilPanen(id)).rencana?.id;
-    return minta('POST', `/panen/${id}/rencana`, tujuan === undefined ? {} : { tujuan }, async () => {
+    return minta('POST', `/panen/${id}/rencana`, isi, async () => {
       const panen = await ambilPanen(id);
       return panen.agen_berjalan || panen.rencana?.id !== rencanaLama ? panen : null;
     });
